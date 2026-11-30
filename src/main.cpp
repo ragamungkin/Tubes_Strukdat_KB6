@@ -62,40 +62,33 @@ int main(int argc, char* argv[]) {
 
     CustomHashMap slangToBaku(true);
     CustomHashMap bakuToSlang(false);
-    slangToBaku.insert("rizz", "karisma / daya tarik");
+        // Slang -> Baku
+    slangToBaku.insert(
+        "skibidi",
+        "Istilah meme absurd dari Skibidi Toilet.",
+        new TextShakeEasterEgg("SKIBIDI!!")
+    );
+
+    slangToBaku.insert(
+        "rizz",
+        "Karisma atau daya tarik.",
+        new TextShakeEasterEgg("W RIZZ")
+    );
+
+    slangToBaku.insert(
+        "sigma",
+        "Mandiri.",
+        new TextShakeEasterEgg("SIGMA GRINDSET", 40.0f)
+    );
+
+
+    // Baku -> Slang
+    bakuToSlang.insert("meme absurd", "skibidi");
     bakuToSlang.insert("karisma", "rizz");
-    KamusUI ui(&slangToBaku, &bakuToSlang);
+    bakuToSlang.insert("mandiri", "sigma");
 
     ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer2_Init(renderer);
-
-    // =========================================================
-    // INISIALISASI HASH MAP DAN DATA EASTER EGG
-    // =========================================================
-
-    {
-        CustomHashMap kamus(true);
-
-        // Data contoh Easter Egg.
-        // Nantinya dapat diganti dengan kata dari database kamus kelompok.
-
-        kamus.insert(
-            "skibidi",
-            "Istilah meme absurd dari Skibidi Toilet.",
-            new TextShakeEasterEgg("SKIBIDI!!")
-        );
-
-        kamus.insert(
-            "rizz",
-            "Kemampuan menarik perhatian atau merayu.",
-            new TextShakeEasterEgg("W RIZZ")
-        );
-
-        kamus.insert(
-            "sigma",
-            "Istilah untuk seseorang yang mandiri.",
-            new TextShakeEasterEgg("SIGMA GRINDSET", 40.0f)
-        );
 
         char inputKata[128] = "";
         std::string hasilTerjemahan;
@@ -103,6 +96,8 @@ int main(int argc, char* argv[]) {
 
         bool kataDitemukan = false;
         bool sudahMencari = false;
+
+        bool slangKeBaku = true;
 
         bool done = false;
 
@@ -120,17 +115,32 @@ int main(int argc, char* argv[]) {
                     event.window.windowID == SDL_GetWindowID(window)) {
                     done = true;
                 }
-            }
 
             ImGui_ImplSDLRenderer2_NewFrame();
             ImGui_ImplSDL2_NewFrame();
             ImGui::NewFrame();
-            
-            ui.draw(renderer);
 
             ImGui::Begin("Kamus Gimmick - Tubes Strukdat");
 
             ImGui::Text("Selamat Datang di Kamus Gimmick!");
+            ImGui::Separator();
+
+            ImGui::Text("Pilih Mode Terjemahan:");
+
+            if (ImGui::RadioButton("Slang -> Baku", slangKeBaku)) {
+                slangKeBaku = true;
+                sudahMencari = false;
+                eggAktif = nullptr;
+            }
+
+            ImGui::SameLine();
+
+            if (ImGui::RadioButton("Baku -> Slang", !slangKeBaku)) {
+                slangKeBaku = false;
+                sudahMencari = false;
+                eggAktif = nullptr;
+            }
+
             ImGui::Separator();
 
             ImGui::Text("Masukkan kata yang ingin dicari:");
@@ -150,7 +160,11 @@ int main(int argc, char* argv[]) {
                 std::string terjemahan;
                 EasterEgg* gimmick = nullptr;
 
-                if (kamus.search(inputKata, terjemahan, gimmick)) {
+                CustomHashMap& kamusAktif = slangKeBaku
+                    ? slangToBaku
+                    : bakuToSlang;
+
+                if (kamusAktif.search(inputKata, terjemahan, gimmick)) {
                     hasilTerjemahan = terjemahan;
                     eggAktif = gimmick;
                     kataDitemukan = true;
