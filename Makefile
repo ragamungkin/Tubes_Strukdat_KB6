@@ -1,6 +1,9 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -Iinclude -Ilibs -Ilibs/imgui $(shell pkg-config --cflags sdl2 2>/dev/null || echo "-I/usr/include/SDL2")
-LDFLAGS = $(shell pkg-config --libs sdl2 2>/dev/null || echo "-lSDL2") -ldl
+LDFLAGS = $(shell pkg-config --libs sdl2 2>/dev/null || echo "-lSDL2")
+ifneq ($(OS),Windows_NT)
+LDFLAGS += -ldl
+endif
 
 TARGET = bin/kamus_app
 TEST_TARGET = bin/test_hashmap

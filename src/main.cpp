@@ -3,6 +3,7 @@
 #include "../libs/imgui/imgui.h"
 #include "../libs/imgui/imgui_impl_sdl2.h"
 #include "../libs/imgui/imgui_impl_sdlrenderer2.h"
+#include "../include/KamusUI.hpp"
 
 int main(int argc, char* argv[]) {
     (void)argc; (void)argv;
@@ -37,7 +38,13 @@ int main(int argc, char* argv[]) {
     ImGuiIO& io = ImGui::GetIO(); (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    ImGui::StyleColorsDark();
+    KamusUI::pasangTema();
+
+    CustomHashMap slangToBaku(true);
+    CustomHashMap bakuToSlang(false);
+    slangToBaku.insert("rizz", "karisma / daya tarik");
+    bakuToSlang.insert("karisma", "rizz");
+    KamusUI ui(&slangToBaku, &bakuToSlang);
 
     ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer2_Init(renderer);
@@ -64,10 +71,7 @@ int main(int argc, char* argv[]) {
         // Tidak ada layout bawaan. Rancang layout, tombol, input, dan panel
         // kalian sendiri dari nol sesuai tema kelompok!
         // ====================================================================
-        ImGui::Begin("Kamus Gimmick - Tubes Strukdat");
-        ImGui::Text("Window GUI berhasil berjalan!");
-        ImGui::Text("Silakan bangun antarmuka kamus dan hubungkan ke struktur data kalian di sini.");
-        ImGui::End();
+        ui.draw(renderer);
 
         // Rendering ke Layar
         ImGui::Render();
