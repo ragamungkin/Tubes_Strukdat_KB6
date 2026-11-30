@@ -3,6 +3,9 @@ CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -Iinclude -Ilibs -Ilibs/imgui $(shell pk
 LDFLAGS = $(shell pkg-config --libs sdl2 2>/dev/null || echo "-lSDL2") -ldl
 
 TARGET = bin/kamus_app
+TEST_TARGET = bin/test_hashmap
+TEST_SDL_CFLAGS = $(shell pkg-config --cflags sdl2 2>/dev/null || echo "-Itests/stubs")
+TEST_CXXFLAGS = -std=c++17 -Wall -Wextra -Wpedantic -g -Iinclude -Ilibs -Ilibs/imgui $(TEST_SDL_CFLAGS)
 SRC_DIRS = src libs/imgui
 
 SRCS = src/main.cpp \
@@ -31,7 +34,22 @@ $(TARGET): $(OBJS)
 run: $(TARGET)
 	@./$(TARGET)
 
+test:
+	@mkdir -p bin
+	$(CXX) $(TEST_CXXFLAGS) tests/test_hashmap.cpp -o $(TEST_TARGET)
+	@./$(TEST_TARGET)
+
+test-asan:
+	@mkdir -p bin
+	$(CXX) $(TEST_CXXFLAGS) -fsanitize=address,undefined tests/test_hashmap.cpp -o $(TEST_TARGET)_asan
+	@./$(TEST_TARGET)_asan
+
+test-valgrind:
+	@mkdir -p bin
+	$(CXX) $(TEST_CXXFLAGS) tests/test_hashmap.cpp -o $(TEST_TARGET)
+	valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1 ./$(TEST_TARGET)
+
 clean:
 	rm -rf bin $(OBJS)
 
-.PHONY: all run clean
+.PHONY: all run test test-asan test-valgrind clean

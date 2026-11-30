@@ -38,6 +38,7 @@ private:
     int        capacity;   // jumlah bucket
     int        count;      // jumlah elemen tersimpan
     bool       ownsGimmicks;
+    int        rehashCount;
 
     static constexpr double MAX_LOAD_FACTOR = 0.75;
 
@@ -54,24 +55,16 @@ private:
         return static_cast<int>(djb2(key) % static_cast<unsigned long>(cap));
     }
 
-    static bool isPrime(int n) {
-        if (n < 2) return false;
-        for (int i = 2; i * i <= n; ++i)
-            if (n % i == 0) return false;
-        return true;
-    }
-
-    static int nextPrime(int n) {
-        while (!isPrime(n)) ++n;
-        return n;
-    }
-
     HashNode** makeTable(int cap) {
         return new HashNode*[cap]();   // tanda () = semua slot diisi nullptr
     }
 
-    // Perbesar tabel, lalu pindahkan semua node lama ke posisi hash baru.
-    // Node tidak dibuat ulang, hanya disambung ulang (relink).
+    bool shouldRehash(int nextCount) const {
+        return static_cast<double>(nextCount) / static_cast<double>(capacity) > MAX_LOAD_FACTOR;
+    }
+
+    // Perbesar tabel ke bilangan prima berikutnya setelah (capacity * 2),
+    // lalu pindahkan node lama lewat relink pointer tanpa alokasi node baru.
     void rehash() {
         int newCap = nextPrime(capacity * 2);
         HashNode** newTable = makeTable(newCap);
@@ -87,9 +80,10 @@ private:
             }
         }
 
-        delete[] table;     // hanya array-nya; node sudah pindah ke newTable
+        delete[] table;     // hanya array lama; seluruh node sudah pindah ke newTable
         table = newTable;
         capacity = newCap;
+        ++rehashCount;
     }
 
     void clear() {
@@ -111,9 +105,29 @@ private:
     CustomHashMap& operator=(const CustomHashMap&) = delete;
 
 public:
+    static bool isPrime(int n) {
+        if (n < 2) return false;
+        if (n == 2 || n == 3) return true;
+        if (n % 2 == 0) return false;
+        for (int i = 3; i <= n / i; i += 2) {
+            if (n % i == 0) return false;
+        }
+        return true;
+    }
+
+    static int nextPrime(int n) {
+        if (n <= 2) return 2;
+        if (n % 2 == 0) ++n;
+        while (!isPrime(n)) n += 2;
+        return n;
+    }
+
     explicit CustomHashMap(bool ownsGimmicks_ = true, int initialCapacity = 11)
-        : table(nullptr), capacity(nextPrime(initialCapacity < 3 ? 3 : initialCapacity)),
-          count(0), ownsGimmicks(ownsGimmicks_) {
+        : table(nullptr),
+          capacity(nextPrime(initialCapacity < 3 ? 3 : initialCapacity)),
+          count(0),
+          ownsGimmicks(ownsGimmicks_),
+          rehashCount(0) {
         table = makeTable(capacity);
     }
 
@@ -154,8 +168,8 @@ public:
             }
         }
 
-        // Key baru: cek dulu apakah tabel perlu diperbesar
-        if (static_cast<double>(count + 1) / capacity > MAX_LOAD_FACTOR) {
+        // Key baru: cek dulu apakah load factor setelah insert melewati batas 0.75
+        if (shouldRehash(count + 1)) {
             rehash();
             idx = indexFor(key, capacity);   // kapasitas berubah, hitung ulang
         }
@@ -184,9 +198,11 @@ public:
     }
 
     // ---- Info untuk UI / visualizer bucket (bonus) & pengujian ----
-    int    getSize() const     { return count; }
-    int    getCapacity() const { return capacity; }
-    double loadFactor() const  { return static_cast<double>(count) / capacity; }
+    int    getSize() const        { return count; }
+    int    getCapacity() const    { return capacity; }
+    int    getRehashCount() const { return rehashCount; }
+    double loadFactor() const     { return static_cast<double>(count) / static_cast<double>(capacity); }
+    static constexpr double getMaxLoadFactor() { return MAX_LOAD_FACTOR; }
 
     // Jumlah elemen di bucket ke-i (panjang rantai)
     int bucketLength(int i) const {
