@@ -120,7 +120,11 @@ int main(int argc, char* argv[]) {
             ImGui_ImplSDL2_NewFrame();
             ImGui::NewFrame();
 
-            ImGui::Begin("Kamus Gimmick - Tubes Strukdat");
+            ImGui::Begin(
+                "Kamus Gimmick - Tubes Strukdat",
+                nullptr,
+                ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse
+            );
 
             ImGui::Text("Selamat Datang di Kamus Gimmick!");
             ImGui::Separator();
