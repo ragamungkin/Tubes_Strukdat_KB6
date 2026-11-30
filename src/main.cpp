@@ -3,6 +3,7 @@
 #include <string>
 #include <cstring>
 #include <SDL.h>
+#include <SDL_image.h>
 
 #include "HashMap.hpp"
 #include "EasterEggs.hpp"
@@ -16,11 +17,20 @@ int main(int argc, char* argv[]) {
     (void)argc;
     (void)argv;
 
+    // Inisialisasi SDL
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0) {
         std::cerr << "Error SDL_Init: " << SDL_GetError() << std::endl;
         return -1;
     }
 
+    // Inisialisasi SDL_image untuk gambar JPG
+    if ((IMG_Init(IMG_INIT_JPG) & IMG_INIT_JPG) == 0) {
+        std::cerr << "Error IMG_Init: " << IMG_GetError() << std::endl;
+        SDL_Quit();
+        return -1;
+    }
+
+    // Membuat window
     SDL_WindowFlags window_flags = (SDL_WindowFlags)(
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
     );
@@ -36,22 +46,27 @@ int main(int argc, char* argv[]) {
 
     if (!window) {
         std::cerr << "Error SDL_CreateWindow: " << SDL_GetError() << std::endl;
+        IMG_Quit();
         SDL_Quit();
         return -1;
     }
 
+    // Membuat renderer
     SDL_Renderer* renderer = SDL_CreateRenderer(
-        window, -1,
+        window,
+        -1,
         SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_ACCELERATED
     );
 
     if (!renderer) {
         std::cerr << "Error SDL_CreateRenderer: " << SDL_GetError() << std::endl;
         SDL_DestroyWindow(window);
+        IMG_Quit();
         SDL_Quit();
         return -1;
     }
 
+    // Inisialisasi ImGui
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
 
@@ -60,35 +75,38 @@ int main(int argc, char* argv[]) {
 
     KamusUI::pasangTema();
 
-    CustomHashMap slangToBaku(true);
-    CustomHashMap bakuToSlang(false);
-        // Slang -> Baku
-    slangToBaku.insert(
-        "skibidi",
-        "Istilah meme absurd dari Skibidi Toilet.",
-        new TextShakeEasterEgg("SKIBIDI!!")
-    );
-
-    slangToBaku.insert(
-        "rizz",
-        "Karisma atau daya tarik.",
-        new TextShakeEasterEgg("W RIZZ")
-    );
-
-    slangToBaku.insert(
-        "sigma",
-        "Mandiri.",
-        new TextShakeEasterEgg("SIGMA GRINDSET", 40.0f)
-    );
-
-
-    // Baku -> Slang
-    bakuToSlang.insert("meme absurd", "skibidi");
-    bakuToSlang.insert("karisma", "rizz");
-    bakuToSlang.insert("mandiri", "sigma");
-
     ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer2_Init(renderer);
+
+    // Scope untuk memastikan objek Easter Egg dihancurkan
+    // sebelum renderer dimatikan.
+    {
+        CustomHashMap slangToBaku(true);
+        CustomHashMap bakuToSlang(false);
+
+        // Slang -> Baku
+        slangToBaku.insert(
+            "skibidi",
+            "Istilah meme absurd dari Skibidi Toilet.",
+            new SkibidiEasterEgg(renderer)
+        );
+
+        slangToBaku.insert(
+            "rizz",
+            "Karisma atau daya tarik.",
+            new RizzEasterEgg(renderer)
+        );
+
+        slangToBaku.insert(
+            "sigma",
+            "Mandiri.",
+            new SigmaEasterEgg(renderer)
+        );
+
+        // Baku -> Slang
+        bakuToSlang.insert("meme absurd", "skibidi");
+        bakuToSlang.insert("karisma", "rizz");
+        bakuToSlang.insert("mandiri", "sigma");
 
         char inputKata[128] = "";
         std::string hasilTerjemahan;
@@ -96,26 +114,29 @@ int main(int argc, char* argv[]) {
 
         bool kataDitemukan = false;
         bool sudahMencari = false;
-
         bool slangKeBaku = true;
-
         bool done = false;
 
+        // Perulangan utama aplikasi
         while (!done) {
             SDL_Event event;
 
+            // Membaca event SDL
             while (SDL_PollEvent(&event)) {
                 ImGui_ImplSDL2_ProcessEvent(&event);
 
-                if (event.type == SDL_QUIT)
+                if (event.type == SDL_QUIT) {
                     done = true;
+                }
 
                 if (event.type == SDL_WINDOWEVENT &&
                     event.window.event == SDL_WINDOWEVENT_CLOSE &&
                     event.window.windowID == SDL_GetWindowID(window)) {
                     done = true;
                 }
+            }
 
+            // Memulai frame baru ImGui
             ImGui_ImplSDLRenderer2_NewFrame();
             ImGui_ImplSDL2_NewFrame();
             ImGui::NewFrame();
@@ -190,12 +211,13 @@ int main(int argc, char* argv[]) {
             if (sudahMencari) {
                 if (kataDitemukan) {
                     ImGui::Text("Kata ditemukan!");
+
                     ImGui::TextWrapped(
                         "Arti: %s",
                         hasilTerjemahan.c_str()
                     );
 
-                    // Menampilkan Easter Egg jika kata memilikinya.
+                    // Menampilkan Easter Egg jika kata memilikinya
                     if (eggAktif != nullptr) {
                         ImGui::Separator();
                         ImGui::Text("EASTER EGG AKTIF!");
@@ -209,6 +231,7 @@ int main(int argc, char* argv[]) {
 
             ImGui::End();
 
+            // Menampilkan hasil rendering
             ImGui::Render();
 
             SDL_SetRenderDrawColor(renderer, 20, 20, 20, 255);
@@ -223,16 +246,16 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    // =========================================================
-    // CLEANUP
-    // =========================================================
-
+    // Cleanup ImGui
     ImGui_ImplSDLRenderer2_Shutdown();
     ImGui_ImplSDL2_Shutdown();
     ImGui::DestroyContext();
 
+    // Cleanup SDL
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+
+    IMG_Quit();
     SDL_Quit();
 
     return 0;

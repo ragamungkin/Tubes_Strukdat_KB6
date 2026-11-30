@@ -1,70 +1,124 @@
+
 #pragma once
 
-#include <cfloat>
-#include <cmath>
 #include <string>
+#include <cmath>
 #include <SDL.h>
+#include <SDL_image.h>
 #include "EasterEgg.hpp"
 
-/**
- * ============================================================================
- * KUMPULAN SUBCLASS EASTER EGG - Kelompok 6 (Gen-Z Brainrot)
- * ============================================================================
- * Semua class di sini turunan dari EasterEgg (polimorfisme).
- * Objek WAJIB dibuat dengan `new` dan diserahkan ke CustomHashMap pemilik.
- * JANGAN di-delete manual, hash map yang menghapusnya di destruktor.
- * JANGAN satu objek dipakai untuk dua kata di map pemilik (double free).
- *
- * renderUI() dipanggil tiap frame DI DALAM sebuah window ImGui yang sudah
- * dibuka oleh GUI. Jadi class di sini tidak memanggil ImGui::Begin() sendiri.
- */
-
-// ----------------------------------------------------------------------------
-// 1. TextShakeEasterEgg: teks besar yang bergoyang dan berkedip warna.
-//    Tidak butuh file aset, cocok untuk kata seperti "skibidi" atau "rizz".
-// ----------------------------------------------------------------------------
-class TextShakeEasterEgg : public EasterEgg {
-private:
-    std::string text;
-    float       fontSize;
-    Uint32      startMs;   // waktu (ms) efek mulai, dipakai untuk animasi
-    bool        started;
+// Class dasar untuk Easter Egg yang menggunakan gambar
+class ImageEasterEgg : public EasterEgg {
+protected:
+    SDL_Texture* texture;
+    Uint32 startMs;
+    bool started;
 
 public:
-    explicit TextShakeEasterEgg(const std::string& t, float size = 48.0f)
-        : text(t), fontSize(size), startMs(0), started(false) {}
+    ImageEasterEgg(SDL_Renderer* renderer, const std::string& path)
+        : texture(nullptr), startMs(0), started(false) {
 
-    // Mulai ulang animasi dari detik ke-0
+        texture = IMG_LoadTexture(renderer, path.c_str());
+
+        if (texture == nullptr) {
+            SDL_Log("Gagal memuat gambar %s: %s",
+                    path.c_str(), IMG_GetError());
+        }
+    }
+
+    virtual ~ImageEasterEgg() {
+        if (texture != nullptr) {
+            SDL_DestroyTexture(texture);
+        }
+    }
+
     void onTrigger() override {
         startMs = SDL_GetTicks();
         started = true;
     }
 
-    void renderUI(SDL_Renderer* /*renderer*/) override {
-        if (!started) onTrigger();   // jaga-jaga kalau onTrigger belum dipanggil
+    void drawImage(float width, float height,
+                   float offsetX = 0, float offsetY = 0) {
 
-        float t = (SDL_GetTicks() - startMs) / 1000.0f;   // detik sejak dipicu
+        if (texture == nullptr) {
+            ImGui::Text("Gambar gagal dimuat.");
+            return;
+        }
 
-        // Goyang: geser posisi teks dengan sin/cos berfrekuensi tinggi
-        float dx = std::sin(t * 70.0f) * 6.0f;
-        float dy = std::cos(t * 55.0f) * 6.0f;
+        ImVec2 pos = ImGui::GetCursorScreenPos();
+        ImDrawList* draw = ImGui::GetWindowDrawList();
 
-        // Berkedip: ganti warna 8 kali per detik (kuning <-> pink)
-        bool phase = (static_cast<int>(t * 8.0f) % 2) == 0;
-        ImU32 color = phase ? IM_COL32(255, 230, 0, 255) : IM_COL32(255, 0, 200, 255);
+        ImVec2 imageSize(width, height);
 
-        ImFont*     font = ImGui::GetFont();
-        ImVec2      size = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.c_str());
-        ImVec2      pos  = ImGui::GetCursorScreenPos();
-        ImDrawList* dl   = ImGui::GetWindowDrawList();
+        draw->AddImage(
+            (ImTextureID)texture,
+            ImVec2(pos.x + offsetX, pos.y + offsetY),
+            ImVec2(pos.x + offsetX + width,
+                   pos.y + offsetY + height)
+        );
 
-        // Bayangan hitam di belakang, lalu teks berwarna di depan
-        dl->AddText(font, fontSize, ImVec2(pos.x + dx + 3, pos.y + dy + 3),
-                    IM_COL32(0, 0, 0, 200), text.c_str());
-        dl->AddText(font, fontSize, ImVec2(pos.x + dx, pos.y + dy),
-                    color, text.c_str());
+        ImGui::Dummy(imageSize);
+    }
 
-        // Sisakan ruang di layout ImGui supaya elemen di bawahnya tidak menimpa
-        ImGui::Dummy(ImVec2(size.x + 12.0f, size.y + 12.0f));
+    float elapsedTime() {
+        if (!started) onTrigger();
+
+        return (SDL_GetTicks() - startMs) / 1000.0f;
+    }
+};
+
+// 1. SKIBIDI: gambar bergoyang
+class SkibidiEasterEgg : public ImageEasterEgg {
+public:
+    SkibidiEasterEgg(SDL_Renderer* renderer)
+        : ImageEasterEgg(renderer, "assets/skibidi.jpg") {}
+
+    void renderUI(SDL_Renderer* renderer) override {
+        (void)renderer;
+
+        float t = elapsedTime();
+
+        float dx = std::sin(t * 8.0f) * 8.0f;
+        float dy = std::cos(t * 10.0f) * 5.0f;
+
+        ImGui::Text("SKIBIDI MODE!");
+        drawImage(180, 180, dx, dy);
+    }
+};
+
+// 2. RIZZ: gambar membesar dan mengecil
+class RizzEasterEgg : public ImageEasterEgg {
+public:
+    RizzEasterEgg(SDL_Renderer* renderer)
+        : ImageEasterEgg(renderer, "assets/Rizz.jpg") {}
+
+    void renderUI(SDL_Renderer* renderer) override {
+        (void)renderer;
+
+        float t = elapsedTime();
+
+        float scale = 1.0f + std::sin(t * 4.0f) * 0.08f;
+        float size = 180.0f * scale;
+
+        ImGui::Text("W RIZZ ACTIVATED!");
+        drawImage(size, size);
+    }
+};
+
+// 3. SIGMA: gambar bergerak naik-turun
+class SigmaEasterEgg : public ImageEasterEgg {
+public:
+    SigmaEasterEgg(SDL_Renderer* renderer)
+        : ImageEasterEgg(renderer, "assets/Sigma.jpg") {}
+
+    void renderUI(SDL_Renderer* renderer) override {
+        (void)renderer;
+
+        float t = elapsedTime();
+
+        float dy = std::sin(t * 3.0f) * 12.0f;
+
+        ImGui::Text("SIGMA GRINDSET!");
+        drawImage(180, 180, 0, dy);
     }
 };

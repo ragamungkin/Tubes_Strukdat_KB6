@@ -1,6 +1,7 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -Iinclude -Ilibs -Ilibs/imgui $(shell pkg-config --cflags sdl2 2>/dev/null || echo "-I/usr/include/SDL2")
-LDFLAGS = $(shell pkg-config --libs sdl2 2>/dev/null || echo "-lSDL2")
+CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -Iinclude -Ilibs -Ilibs/imgui $(shell pkg-config --cflags sdl2 SDL2_image 2>/dev/null || echo "-I/usr/include/SDL2")
+LDFLAGS = $(shell pkg-config --libs sdl2 SDL2_image 2>/dev/null || echo "-lSDL2 -lSDL2_image")
+
 ifneq ($(OS),Windows_NT)
 LDFLAGS += -ldl
 endif
