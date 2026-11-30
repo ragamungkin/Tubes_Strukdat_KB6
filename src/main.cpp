@@ -103,10 +103,31 @@ int main(int argc, char* argv[]) {
             new SigmaEasterEgg(renderer)
         );
 
+        // Kata slang biasa
+        slangToBaku.insert("gabut", "Tidak memiliki kegiatan");
+        slangToBaku.insert("mager", "Malas bergerak");
+        slangToBaku.insert("baper", "Terbawa perasaan");
+        slangToBaku.insert("kepo", "Ingin mengetahui urusan orang lain");
+        slangToBaku.insert("curhat", "Mencurahkan isi hati");
+        slangToBaku.insert("nongkrong", "Berkumpul dan bersantai");
+        slangToBaku.insert("gercep", "Bergerak dengan cepat");
+        slangToBaku.insert("santuy", "Santai");
+        slangToBaku.insert("mantul", "Mantap betul");
+
         // Baku -> Slang
         bakuToSlang.insert("meme absurd", "skibidi");
         bakuToSlang.insert("karisma", "rizz");
         bakuToSlang.insert("mandiri", "sigma");
+        // Kata slang biasa
+        bakuToSlang.insert("tidak memiliki kegiatan", "gabut");
+        bakuToSlang.insert("malas bergerak", "mager");
+        bakuToSlang.insert("terbawa perasaan", "baper");
+        bakuToSlang.insert("ingin mengetahui urusan orang lain", "kepo");
+        bakuToSlang.insert("mencurahkan isi hati", "curhat");
+        bakuToSlang.insert("berkumpul dan bersantai", "nongkrong");
+        bakuToSlang.insert("bergerak dengan cepat", "gercep");
+        bakuToSlang.insert("santai", "santuy");
+        bakuToSlang.insert("mantap betul", "mantul");
 
         char inputKata[128] = "";
         std::string hasilTerjemahan;
